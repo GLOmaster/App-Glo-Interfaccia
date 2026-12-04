@@ -145,6 +145,29 @@
             </div>
         </div>
 
+        <!-- RICERCA INCROCIATA NOME <-> LINK RAV -->
+        <div class="section" style="border-left: 4px solid #6366f1;">
+            <p style="font-size: 14px; color: #94a3b8; margin-top: 0;">Ricerca incrociata: inserisci il nome per ottenere il link RAV, oppure incolla il link per scoprire a quale promoter appartiene.</p>
+
+            <label>Nome Promoter</label>
+            <div class="autocomplete-container">
+                <input type="text" id="lookup_nome" class="autocomplete-input" autocomplete="off" placeholder="Es. Salvatore Vullo" oninput="filtraSuggerimenti(this, 'promoter')" onfocus="filtraSuggerimenti(this, 'promoter')">
+                <div class="autocomplete-list"></div>
+            </div>
+            <button class="btn-genera" style="margin-bottom: 5px;" onclick="trovaLinkDaNome()">⬇️ Trova Link RAV</button>
+
+            <label>Link RAV</label>
+            <input type="text" id="lookup_link" autocomplete="off" placeholder="https://batsampling.com/form/...">
+            <div style="display: flex; gap: 10px; margin-top: 10px;">
+                <button class="btn-monitor btn-half" onclick="trovaNomeDaLink()">⬆️ Trova Nome</button>
+                <button class="btn-genera btn-half" style="margin-bottom: 0;" onclick="copiaLinkLookup()">📋 Copia Link</button>
+            </div>
+
+            <p id="lookup_messaggio" style="font-weight: 600; font-size: 14px; margin-top: 15px; margin-bottom: 0; display: none;"></p>
+
+            <button class="btn-reset" style="margin-top: 15px;" onclick="caricaLinkDaGitHub(true)">🔄 Aggiorna Link da GitHub</button>
+        </div>
+
         <div class="section" style="border-left: 4px solid #10b981;">
             <p style="font-size: 14px; color: #94a3b8; margin-top: 0;">Se i nomi salvati qui sono stati inseriti ufficialmente nel codice base su GitHub, usa questo tasto per fare pulizia sul telefono ed evitare cloni.</p>
             <button class="btn-rav" onclick="sincronizzaDatabase()">🧹 Pulisci e Sincronizza Liste</button>
@@ -479,6 +502,16 @@
         var customPromoters = [];
         var customLocali = [];
 
+        // === SORGENTE LINK RAV (ALTRO REPO GITHUB) ===
+        var LINKS_OWNER  = "TUO_USERNAME";   // proprietario del repo con i link
+        var LINKS_REPO   = "NOME_REPO";      // nome del repo con i link
+        var LINKS_PATH   = "NOME_FILE.py";   // percorso del file (es. "cartella/file.py")
+        var LINKS_BRANCH = "main";
+
+        var masterPromoterLinks = {}; // link scritti a mano nell'HTML (data-link)
+        var githubLinks = [];         // link scaricati da GitHub
+        try { githubLinks = JSON.parse(localStorage.getItem('github_links_cache') || '[]'); } catch(e) {}
+
         try {
             GITHUB_TOKEN = localStorage.getItem('gh_token') || "";
             GITHUB_USER = localStorage.getItem('gh_user') || "";
@@ -490,7 +523,11 @@
             var dlPromoter = document.getElementById('lista-promoter');
             if(dlPromoter) {
                 var optsP = dlPromoter.getElementsByTagName('option');
-                for(var i=0; i<optsP.length; i++) masterPromoterList.push(optsP[i].value);
+                for(var i=0; i<optsP.length; i++) {
+                    masterPromoterList.push(optsP[i].value);
+                    var lnk = optsP[i].getAttribute('data-link');
+                    if(lnk) masterPromoterLinks[optsP[i].value.toLowerCase()] = lnk.trim();
+                }
             }
 
             var dlLocali = document.getElementById('lista-locali');
@@ -517,7 +554,8 @@
                     }
                 }
                 
-                await verificaConnessione();
+                var connesso = await verificaConnessione();
+                if(connesso) caricaLinkDaGitHub(false);
 
                 var savedOp = localStorage.getItem('saved_operatore') || "";
                 if(savedOp) {
@@ -574,16 +612,30 @@
             boxAggiungi.style.display = 'block';
         }
 
-        function mostraFormAggiunta(tipo) {
+        async function mostraFormAggiunta(tipo) {
             var nome = document.getElementById('db_cerca_nome').value.trim();
             if(tipo === 'promoter') {
                 var link = prompt("Inserisci il LINK BATSAMPLING del promoter '" + nome + "':\n(Es: https://batsampling.com/form/...)");
-                if(link && link.includes('http')) {
-                    customPromoters.push({nome: nome, link: link});
-                    localStorage.setItem('custom_promoters', JSON.stringify(customPromoters));
-                    alert("✅ Promoter salvato! Da ora apparirà nel menù a tendina RAV.");
-                    document.getElementById('db_risultato').style.display = 'none';
+                if(!link) return;
+                link = link.trim();
+                if(!link.includes('http')) { vibraErrore(); alert("❌ Link non valido: deve iniziare con http/https."); return; }
+
+                // Se la lista GitHub non è mai stata scaricata, prova a scaricarla ora
+                if(githubLinks.length === 0) await caricaLinkDaGitHub(false);
+
+                // CONTROLLO LINK DUPLICATO
+                var linkNorm = normalizzaLink(link);
+                var doppione = ottieniElencoLink().find(function(e) { return normalizzaLink(e.link) === linkNorm; });
+                if(doppione) {
+                    vibraErrore();
+                    alert("⛔ LINK GIÀ ESISTENTE!\n\nQuesto link RAV è già associato a:\n👤 " + doppione.nome + "\n📂 " + descriviOrigine(doppione.origine) + "\n\nIl promoter '" + nome + "' NON è stato salvato.");
+                    return;
                 }
+
+                customPromoters.push({nome: nome, link: link});
+                localStorage.setItem('custom_promoters', JSON.stringify(customPromoters));
+                alert("✅ Promoter salvato! Da ora apparirà nel menù a tendina RAV.");
+                document.getElementById('db_risultato').style.display = 'none';
             } else {
                 var id_locale = prompt("Inserisci l'ID (codice Python) del locale '" + nome + "':\n(Es: ai_bottai_1)");
                 if(!id_locale) return;
@@ -616,6 +668,146 @@
                 alert("👍 Tutto aggiornato.\nI nomi salvati manualmente non sono ancora stati inseriti nel codice sorgente.");
             }
         }
+
+        // ================= RICERCA INCROCIATA NOME <-> LINK RAV =================
+
+        // Rende confrontabili due link (ignora http/https, www, slash finale, parametri)
+        function normalizzaLink(l) {
+            return (l || "").trim().toLowerCase()
+                .replace(/^https?:\/\//, '')
+                .replace(/^www\./, '')
+                .replace(/[?#].*$/, '')
+                .replace(/\/+$/, '');
+        }
+
+        // Scarica e legge il file dei link dall'altro repo GitHub
+        async function caricaLinkDaGitHub(mostraEsito) {
+            if(!GITHUB_TOKEN) return false;
+            try {
+                var url = "https://api.github.com/repos/" + LINKS_OWNER + "/" + LINKS_REPO + "/contents/" + LINKS_PATH + "?ref=" + LINKS_BRANCH;
+                var res = await fetch(url, { headers: { 'Authorization': 'Bearer ' + GITHUB_TOKEN, 'Accept': 'application/vnd.github.raw' } });
+                if(!res.ok) {
+                    if(mostraEsito) alert("❌ Impossibile leggere il file dei link (errore " + res.status + ")." +
+                        (res.status === 404 ? "\nControlla nome repo e percorso, oppure il token non ha accesso a quel repo." : ""));
+                    return false;
+                }
+                var testo = await res.text();
+
+                // Riconosce coppie  "Nome": "https://..."  (virgolette singole o doppie)
+                var regex = /["']([^"'\n]{2,80})["']\s*:\s*["'](https?:\/\/[^"'\s]+)["']/g;
+                var trovati = [];
+                var m;
+                while((m = regex.exec(testo)) !== null) trovati.push({ nome: m[1].trim(), link: m[2].trim() });
+
+                if(trovati.length === 0) {
+                    if(mostraEsito) alert("⚠️ File letto ma nessuna coppia Nome → Link riconosciuta.\nIl formato del file potrebbe essere diverso.");
+                    return false;
+                }
+                githubLinks = trovati;
+                try { localStorage.setItem('github_links_cache', JSON.stringify(trovati)); } catch(e) {}
+                if(mostraEsito) alert("✅ Caricati " + trovati.length + " link RAV da GitHub.");
+                return true;
+            } catch(e) {
+                if(mostraEsito) alert("❌ Errore di rete nel caricamento dei link.");
+                return false;
+            }
+        }
+
+        // Elenco unico {nome, link, origine}. Priorità: Custom > GitHub > data-link HTML
+        function ottieniElencoLink() {
+            var elenco = [];
+            var visti = {};
+            function aggiungi(nome, link, origine) {
+                if(!nome || !link) return;
+                var k = nome.toLowerCase();
+                if(visti[k]) return;
+                elenco.push({ nome: nome, link: link, origine: origine });
+                visti[k] = true;
+            }
+            customPromoters.forEach(function(p) { aggiungi(p.nome, p.link, 'custom'); });
+            githubLinks.forEach(function(g) { aggiungi(g.nome, g.link, 'github'); });
+            masterPromoterList.forEach(function(n) { aggiungi(n, masterPromoterLinks[n.toLowerCase()], 'html'); });
+            return elenco;
+        }
+
+        function descriviOrigine(o) {
+            return o === 'custom' ? "nei tuoi Custom ⭐" : o === 'github' ? "nel file GitHub" : "nella lista ufficiale";
+        }
+
+        function mostraMsgLookup(testo, colore) {
+            var m = document.getElementById('lookup_messaggio');
+            m.innerText = testo; m.style.color = colore; m.style.display = 'block';
+        }
+
+        // NOME -> LINK
+        function trovaLinkDaNome() {
+            var input = document.getElementById('lookup_nome');
+            var nome = input.value.trim().toLowerCase();
+            if(!nome) { vibraErrore(); mostraMsgLookup("Inserisci un nome.", "#ef4444"); return; }
+
+            var elenco = ottieniElencoLink();
+            var trovato = elenco.find(function(e) { return e.nome.toLowerCase() === nome; });
+
+            if(!trovato) {
+                var parziali = elenco.filter(function(e) { return e.nome.toLowerCase().includes(nome); });
+                if(parziali.length === 1) trovato = parziali[0];
+                else if(parziali.length > 1) {
+                    vibraErrore();
+                    mostraMsgLookup("⚠️ Più risultati:\n" + parziali.map(function(e){ return "• " + e.nome; }).join("\n") + "\nScrivi il nome completo.", "#fbbf24");
+                    return;
+                }
+            }
+
+            if(trovato) {
+                input.value = trovato.nome;
+                document.getElementById('lookup_link').value = trovato.link;
+                mostraMsgLookup("✅ Link trovato per '" + trovato.nome + "' (" + descriviOrigine(trovato.origine) + ")", "#10b981");
+                return;
+            }
+
+            document.getElementById('lookup_link').value = "";
+            vibraErrore();
+            var esisteSenzaLink = masterPromoterList.some(function(n) { return n.toLowerCase() === nome; });
+            if(esisteSenzaLink) mostraMsgLookup("ℹ️ Il promoter è in lista ma il suo link RAV non è registrato.", "#fbbf24");
+            else mostraMsgLookup("❌ Nessun promoter trovato con questo nome.", "#ef4444");
+        }
+
+        // LINK -> NOME
+        function trovaNomeDaLink() {
+            var cercato = normalizzaLink(document.getElementById('lookup_link').value);
+            if(!cercato) { vibraErrore(); mostraMsgLookup("Incolla un link.", "#ef4444"); return; }
+
+            var elenco = ottieniElencoLink();
+            var trovati = elenco.filter(function(e) { return normalizzaLink(e.link) === cercato; });
+            if(trovati.length === 0 && cercato.length >= 6) {
+                trovati = elenco.filter(function(e) { return normalizzaLink(e.link).includes(cercato); });
+            }
+
+            if(trovati.length === 1) {
+                document.getElementById('lookup_nome').value = trovati[0].nome;
+                mostraMsgLookup("✅ Il link appartiene a: " + trovati[0].nome + " (" + descriviOrigine(trovati[0].origine) + ")", "#10b981");
+            } else if(trovati.length > 1) {
+                vibraErrore();
+                mostraMsgLookup("⚠️ Link associato a più promoter:\n" + trovati.map(function(e){ return "• " + e.nome; }).join("\n"), "#fbbf24");
+            } else {
+                document.getElementById('lookup_nome').value = "";
+                vibraErrore();
+                mostraMsgLookup("❌ Nessun promoter associato a questo link.", "#ef4444");
+            }
+        }
+
+        function copiaLinkLookup() {
+            var l = document.getElementById('lookup_link').value.trim();
+            if(!l) { alert("Nessun link da copiare."); return; }
+            try {
+                navigator.clipboard.writeText(l).then(
+                    function() { alert("📋 Link copiato!"); },
+                    function() { alert("Copia non riuscita: tieni premuto sul campo per copiarlo."); }
+                );
+            } catch(e) { alert("Copia non riuscita: tieni premuto sul campo per copiarlo."); }
+        }
+
+        // ========================================================================
 
         function calcolaDistanza(a, b) {
             if(a.length === 0) return b.length;
@@ -755,6 +947,7 @@
                 // Gestisce il risultato
                 if(successo) {
                     try { localStorage.setItem('gh_token', GITHUB_TOKEN); localStorage.removeItem('gh_user'); } catch(e) {}
+                    caricaLinkDaGitHub(false);
                     alert("✅ Token verificato e salvato con successo!\nBenvenuto " + GITHUB_USER);
                 } else {
                     // Ripristina il vecchio token se la verifica fallisce
