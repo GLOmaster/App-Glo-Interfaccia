@@ -162,6 +162,7 @@
                 <button class="btn-monitor btn-half" onclick="trovaNomeDaLink()">⬆️ Trova Nome</button>
                 <button class="btn-genera btn-half" style="margin-bottom: 0;" onclick="copiaLinkLookup()">📋 Copia Link</button>
             </div>
+                        <button class="btn-back" style="margin-top: 10px; margin-bottom: 0;" onclick="pulisciLookup()">🧹 Pulisci Campi</button>
 
             <p id="lookup_messaggio" style="font-weight: 600; font-size: 14px; margin-top: 15px; margin-bottom: 0; display: none;"></p>
 
@@ -795,7 +796,14 @@
                 mostraMsgLookup("❌ Nessun promoter associato a questo link.", "#ef4444");
             }
         }
-
+        function pulisciLookup() {
+            document.getElementById('lookup_nome').value = "";
+            document.getElementById('lookup_link').value = "";
+            var m = document.getElementById('lookup_messaggio');
+            m.innerText = ""; m.style.display = 'none';
+            var lista = document.getElementById('lookup_nome').nextElementSibling;
+            if(lista) lista.style.display = 'none';
+        }
         function copiaLinkLookup() {
             var l = document.getElementById('lookup_link').value.trim();
             if(!l) { alert("Nessun link da copiare."); return; }
