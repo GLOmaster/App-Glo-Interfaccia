@@ -212,8 +212,8 @@
                 <div class="autocomplete-list"></div>
             </div>
 
-            <label>Menu Proposte (1-10)</label>
-            <select id="tab_menu">
+            <label>Menu Proposte (1-12)</label>
+            <select id="tab_menu" onchange="aggiornaFormTableau()">
                 <option value="1">1. GLO</option>
                 <option value="2">2. GLO+GIFTING</option>
                 <option value="3">3. GLO+VELO</option>
@@ -224,41 +224,49 @@
                 <option value="8">8. GLO+VUSE+GIFTING</option>
                 <option value="9">9. VELO+VUSE</option>
                 <option value="10">10. VELO+VUSE+GIFTING</option>
+                <option value="11">11. VELO+GLO</option>
+                <option value="12">12. VELO+GLO+GIFTING</option>
             </select>
 
-            <label>Cicli Totali</label>
-            <input type="number" id="tab_cicli" value="5">
+            <label id="tab_label_cicli">Trial GLO totali</label>
+            <input type="number" id="tab_cicli" value="5" min="1" oninput="aggiornaFormTableau()">
+
+            <div id="tab_box_glo" style="display: none;">
+                <label>Trial GLO <span style="text-transform: none; font-weight: 400; color: #94a3b8;">(max inserimenti, 0 = Vendita non effettuata)</span></label>
+                <input type="number" id="tab_cicli_glo" value="0" min="0">
+            </div>
         </div>
-        <div class="section">
-            <label>Cicli VELO</label>
-            <input type="number" id="tab_cicli_velo" value="0">
-            <label>Prodotti VELO</label>
+
+        <div class="section" id="tab_box_velo" style="display: none;">
+            <label>Trial VELO <span id="tab_hint_velo" style="text-transform: none; font-weight: 400; color: #94a3b8;"></span></label>
+            <input type="number" id="tab_cicli_velo" value="0" min="0" oninput="aggiornaSommeTableau()">
+            <label>Prodotti VELO e quantità</label>
             <div class="checkbox-group">
-                <label class="checkbox-label"><input type="checkbox" id="tab_velo_tutti" value="tutti" checked onchange="gestisciVeloTutti()"> Tutti (Casuale)</label><hr>
-                <label class="checkbox-label"><input type="checkbox" class="tab_velo_opt" value="1" onchange="gestisciVeloSingoli()"> 1. Spearmint 4mg</label>
-                <label class="checkbox-label"><input type="checkbox" class="tab_velo_opt" value="2" onchange="gestisciVeloSingoli()"> 2. Icy Berries 4mg</label>
-                <label class="checkbox-label"><input type="checkbox" class="tab_velo_opt" value="3" onchange="gestisciVeloSingoli()"> 3. Spearmint 10mg</label>
-                <label class="checkbox-label"><input type="checkbox" class="tab_velo_opt" value="4" onchange="gestisciVeloSingoli()"> 4. Tropical Mango 10mg</label>
-                <label class="checkbox-label"><input type="checkbox" class="tab_velo_opt" value="5" onchange="gestisciVeloSingoli()"> 5. Peppermint 14mg</label>
-                <label class="checkbox-label"><input type="checkbox" class="tab_velo_opt" value="6" onchange="gestisciVeloSingoli()"> 6. Purple Grape 8mg</label>
-            </div>
-            <label>Cicli VUSE</label>
-            <input type="number" id="tab_cicli_vuse" value="0">
-        </div>
-        <div class="section">
-            <label>Opzioni GIFTING</label>
-            <select id="tab_tipo_gifting" onchange="gestisciMostraGifting()">
-                <option value="nessuno">1. Nessuno</option>
-                <option value="purple_grape">2. Velo purple grape 4mg</option>
-            </select>
-            <div id="tab_sezione_num_gifting" class="gifting-box" style="display: none;">
-                <label>Quanti gifting in totale? <br><span style="font-size: 11px; font-weight: 400; color: #fcd34d;">(⚠️ DIMEZZA IL NUMERO)</span></label>
-                <input type="number" id="tab_cicli_gifting" value="0" style="margin-bottom: 0;">
+                <label class="checkbox-label"><input type="checkbox" id="tab_velo_tutti" checked onchange="aggiornaSommeTableau()"> Tutti (Casuale)</label>
+                <div id="tab_velo_righe"></div>
+                <p id="tab_velo_somma" style="font-size: 13px; margin: 8px 0 0 0;"></p>
             </div>
         </div>
+
+        <div class="section" id="tab_box_vuse" style="display: none;">
+            <label>Trial VUSE <span style="text-transform: none; font-weight: 400; color: #94a3b8;">(0 = salta proposta)</span></label>
+            <input type="number" id="tab_cicli_vuse" value="0" min="0">
+        </div>
+
+        <div class="section" id="tab_box_gifting" style="display: none;">
+            <div class="gifting-box" style="margin-top: 0;">
+                <label>Gifting totali <span style="text-transform: none; font-weight: 400;">(1 pezzo per gifting, 0 = "Nessuna")</span></label>
+                <input type="number" id="tab_cicli_gifting" value="0" min="0" oninput="aggiornaSommeTableau()">
+                <label style="margin-top: 15px;">Referenze e quantità</label>
+                <div id="tab_gifting_righe"></div>
+                <p id="tab_gifting_somma" style="font-size: 13px; margin: 8px 0 0 0;"></p>
+            </div>
+        </div>
+
         <div class="section">
-            <label>Orario Avvio</label>
+            <label>Orario Avvio <span style="text-transform: none; font-weight: 400; color: #94a3b8;">(facoltativo, max 5 ore da adesso)</span></label>
             <input type="time" id="tab_ora_avvio">
+            <p style="font-size: 12px; color: #94a3b8; margin: 8px 0 0 0;">Il bot viene inviato subito al server, che si prepara e parte all'orario indicato: puoi chiudere l'app.</p>
         </div>
         <button class="btn-avvia-tab" onclick="avviaTableau()">🚀 Avvia Tableau</button>
         <button class="btn-stop" onclick="fermaBot('bot.yml', 'Tableau')">🛑 STOP EMERGENZA</button>
@@ -1001,10 +1009,124 @@
             document.getElementById(idSchermata).classList.add('active'); window.scrollTo(0,0);
         }
 
-        function gestisciVeloTutti() { if (document.getElementById('tab_velo_tutti').checked) { var cbs = document.querySelectorAll('.tab_velo_opt'); for(var i=0; i<cbs.length; i++) cbs[i].checked = false; } }
-        function gestisciVeloSingoli() { var scelti = document.querySelectorAll('.tab_velo_opt:checked').length; if (scelti > 0) document.getElementById('tab_velo_tutti').checked = false; else document.getElementById('tab_velo_tutti').checked = true; }
-        function ottieniStringaVelo() { if (document.getElementById('tab_velo_tutti').checked) return "tutti"; var arrayScelti = []; var cbs = document.querySelectorAll('.tab_velo_opt:checked'); for(var i=0; i<cbs.length; i++) arrayScelti.push(cbs[i].value); return arrayScelti.join(","); }
-        function gestisciMostraGifting() { var selezione = document.getElementById('tab_tipo_gifting').value; var sezioneNum = document.getElementById('tab_sezione_num_gifting'); if (selezione === "purple_grape") sezioneNum.style.display = "block"; else { sezioneNum.style.display = "none"; document.getElementById('tab_cicli_gifting').value = "0"; } }
+        // ===== TABLEAU 5.1: prodotti (stessi numeri del bot "Bot Tableau 5.1 - GitHub.py") =====
+        var TAB_PRODOTTI_VELO = { 1: "Bright Spearmint 4mg", 2: "Bright Spearmint 10mg", 3: "Smooth Peppermint 6mg", 4: "Tropical Ice 4mg", 5: "Peppermint Storm 16.6mg", 6: "Peach Ice 6mg" };
+        var TAB_PRODOTTI_GIFTING = { 1: "Nano Bright Spearmint 4mg", 2: "Nano Bright Spearmint 6mg", 3: "Purple Grape 4mg", 4: "Purple Grape 6mg", 5: "Peach Ice 6mg" };
+        // Referenze da usare nei locali LAB con le opzioni 11 e 12 (segnate con "+")
+        var TAB_LAB_VELO = [1, 2, 3, 4, 5];
+        var TAB_LAB_GIFTING = [1];
+
+        function tabNumero(id) { var v = parseInt(document.getElementById(id).value, 10); return isNaN(v) ? 0 : v; }
+        function tabMenu() { return parseInt(document.getElementById('tab_menu').value, 10); }
+        function tabFlags(menu) {
+            return {
+                veloPrima: [11, 12].indexOf(menu) >= 0,
+                velo: [3, 4, 5, 6, 9, 10, 11, 12].indexOf(menu) >= 0,
+                vuse: [5, 6, 7, 8, 9, 10].indexOf(menu) >= 0,
+                gifting: [2, 4, 6, 8, 10, 12].indexOf(menu) >= 0,
+                glo: [1, 2, 3, 4, 5, 6, 7, 8, 11, 12].indexOf(menu) >= 0
+            };
+        }
+        function tabIsLab() {
+            var loc = (document.getElementById('tab_locale').value || "").trim().toLowerCase();
+            return loc.indexOf("lab") === 0;
+        }
+
+        function tabCreaRighe(idContenitore, prodotti, classe) {
+            var c = document.getElementById(idContenitore);
+            if (c.childElementCount > 0) return;
+            for (var n in prodotti) {
+                var riga = document.createElement('div');
+                riga.style.cssText = "display: flex; align-items: center; gap: 10px; margin-bottom: 8px;";
+                riga.innerHTML = '<span class="' + classe + '_nome" data-n="' + n + '" style="flex: 1; font-size: 14px; color: #cbd5e1;">' + n + '. ' + prodotti[n] + '</span>' +
+                    '<input type="number" class="' + classe + '" data-n="' + n + '" min="0" placeholder="0" style="width: 80px; padding: 8px;" oninput="tabQuantitaModificata(\'' + classe + '\')">';
+                c.appendChild(riga);
+            }
+        }
+
+        function tabSegnaLab(classe, lista, attivo) {
+            var nomi = document.querySelectorAll('.' + classe + '_nome');
+            for (var i = 0; i < nomi.length; i++) {
+                var n = parseInt(nomi[i].getAttribute('data-n'), 10);
+                var segnato = attivo && lista.indexOf(n) >= 0;
+                nomi[i].style.color = segnato ? "#4ade80" : "#cbd5e1";
+                nomi[i].style.fontWeight = segnato ? "700" : "400";
+                var testo = nomi[i].textContent.replace(/^\+ /, "");
+                nomi[i].textContent = (segnato ? "+ " : "") + testo;
+            }
+        }
+
+        function tabQuantitaModificata(classe) {
+            // Se si inseriscono quantità VELO, "Tutti (Casuale)" si disattiva da solo
+            if (classe === 'tab_q_velo') {
+                var qs = document.querySelectorAll('.tab_q_velo');
+                var qualcuna = false;
+                for (var i = 0; i < qs.length; i++) if (parseInt(qs[i].value, 10) > 0) qualcuna = true;
+                document.getElementById('tab_velo_tutti').checked = !qualcuna;
+            }
+            aggiornaSommeTableau();
+        }
+
+        function tabPiano(classe) {
+            var piano = {}; var somma = 0;
+            var qs = document.querySelectorAll('.' + classe);
+            for (var i = 0; i < qs.length; i++) {
+                var q = parseInt(qs[i].value, 10);
+                if (q > 0) { piano[qs[i].getAttribute('data-n')] = q; somma += q; }
+            }
+            return { piano: piano, somma: somma };
+        }
+
+        function tabScriviSomma(idTesto, somma, totale) {
+            var el = document.getElementById(idTesto);
+            if (totale <= 0) { el.textContent = ""; return; }
+            var ok = somma === totale;
+            el.style.color = ok ? "#4ade80" : "#f87171";
+            el.textContent = (ok ? "✅ " : "⚠️ ") + "Somma quantità: " + somma + " / " + totale;
+        }
+
+        function aggiornaSommeTableau() {
+            var tutti = document.getElementById('tab_velo_tutti').checked;
+            var qsVelo = document.querySelectorAll('.tab_q_velo');
+            if (tutti) for (var i = 0; i < qsVelo.length; i++) qsVelo[i].value = "";
+            var velo = tabPiano('tab_q_velo');
+            if (tutti) {
+                var notaVelo = document.getElementById('tab_velo_somma');
+                notaVelo.style.color = "#94a3b8";
+                notaVelo.textContent = tabNumero('tab_cicli_velo') > 0 ? "Prodotto scelto a caso a ogni ciclo." : "";
+            }
+            else tabScriviSomma('tab_velo_somma', velo.somma, tabNumero('tab_cicli_velo'));
+            tabScriviSomma('tab_gifting_somma', tabPiano('tab_q_gifting').somma, tabNumero('tab_cicli_gifting'));
+        }
+
+        function aggiornaFormTableau() {
+            tabCreaRighe('tab_velo_righe', TAB_PRODOTTI_VELO, 'tab_q_velo');
+            tabCreaRighe('tab_gifting_righe', TAB_PRODOTTI_GIFTING, 'tab_q_gifting');
+            var f = tabFlags(tabMenu());
+            document.getElementById('tab_label_cicli').textContent = f.veloPrima ? "Inserimenti totali" : (f.glo ? "Trial GLO totali" : "Inserimenti primari totali");
+            document.getElementById('tab_box_glo').style.display = f.veloPrima ? "block" : "none";
+            document.getElementById('tab_box_velo').style.display = f.velo ? "block" : "none";
+            document.getElementById('tab_box_vuse').style.display = f.vuse ? "block" : "none";
+            document.getElementById('tab_box_gifting').style.display = f.gifting ? "block" : "none";
+            document.getElementById('tab_hint_velo').textContent = f.veloPrima ? "(0 = Vendita non effettuata)" : "(0 = salta proposta)";
+            var lab = tabIsLab() && f.veloPrima;
+            tabSegnaLab('tab_q_velo', TAB_LAB_VELO, lab);
+            tabSegnaLab('tab_q_gifting', TAB_LAB_GIFTING, lab);
+            aggiornaSommeTableau();
+        }
+
+        // Ora di avvio: deve essere entro 5 ore (GitHub ferma le esecuzioni dopo 6 ore). Restituisce null se ok.
+        function tabControllaOrario(orario) {
+            if (!orario) return null;
+            var parti = orario.split(':'); var adesso = new Date(); var avvio = new Date();
+            avvio.setHours(parseInt(parti[0], 10), parseInt(parti[1], 10), 0, 0);
+            if (avvio.getTime() <= adesso.getTime()) {
+                if (adesso.getTime() - avvio.getTime() <= 30 * 60000) return null; // appena passato: parte subito
+                avvio.setDate(avvio.getDate() + 1);
+            }
+            if (avvio.getTime() - adesso.getTime() > 5 * 3600000) return "L'orario di avvio deve essere entro 5 ore da adesso (GitHub ferma i bot dopo 6 ore).";
+            return null;
+        }
 
         async function caricaMonitor() {
             if(!GITHUB_TOKEN || !GITHUB_USER) return;
@@ -1146,7 +1268,16 @@
                 var msg = "📊 DETTAGLI REGISTRATI SUL TELEFONO:\n---------------------------------------\n";
                 for(var i=0; i<trovati.length; i++) {
                     var d = trovati[i].dati;
-                    if(d.locale) { msg += "📍 Locale: " + d.locale + "\n🔄 GLO: " + d.cicli + " | VELO: " + d.cicli_velo + " | VUSE: " + d.cicli_vuse + "\n"; } 
+                    if(d.locale && d.config) {
+                        var c = {}; try { c = JSON.parse(d.config); } catch(e3) {}
+                        msg += "📍 Locale: " + d.locale + "\n📋 Menu " + c.menu + " | Cicli: " + c.cicli +
+                            (c.cicli_glo !== undefined ? " | GLO: " + c.cicli_glo : "") +
+                            (c.cicli_velo !== undefined ? " | VELO: " + c.cicli_velo : "") +
+                            (c.cicli_vuse !== undefined ? " | VUSE: " + c.cicli_vuse : "") +
+                            (c.cicli_gifting !== undefined ? " | GIFT: " + c.cicli_gifting : "") +
+                            (c.ora_avvio ? "\n🕒 Avvio: " + c.ora_avvio : "") + "\n";
+                    }
+                    else if(d.locale) { msg += "📍 Locale: " + d.locale + "\n🔄 GLO: " + d.cicli + " | VELO: " + d.cicli_velo + " | VUSE: " + d.cicli_vuse + "\n"; }
                     else { msg += "🧑‍💼 Promoter: " + d.promoter + "\n🔄 GLO: " + d.n_glo + " | VELO: " + d.n_velo + " | VUSE: " + d.n_vuse + "\n"; }
                     msg += "---------------------------------------\n";
                 }
@@ -1199,18 +1330,54 @@
             var locale = document.getElementById('tab_locale').value.trim();
             if(!operatore || !locale) { vibraErrore(); alert("Compila Operatore e Locale!"); return; }
 
-            var nGlo = document.getElementById('tab_cicli').value || "0";
-            var nVelo = document.getElementById('tab_cicli_velo').value || "0";
-            var nVuse = document.getElementById('tab_cicli_vuse').value || "0";
-            var nGift = document.getElementById('tab_cicli_gifting').value || "0";
+            var menu = tabMenu();
+            var f = tabFlags(menu);
+            var cicli = tabNumero('tab_cicli');
+            if (cicli <= 0) { vibraErrore(); alert("Il numero di cicli deve essere maggiore di 0."); return; }
 
-            var dati = { operatore: operatore, locale: locale, menu: document.getElementById('tab_menu').value, cicli: nGlo, cicli_velo: nVelo, prodotti_velo: ottieniStringaVelo(), cicli_vuse: nVuse, cicli_gifting: nGift };
+            // Configurazione per il bot 5.1 (letta dal campo "config" del workflow bot.yml)
+            var config = { menu: menu, cicli: cicli };
+            var errori = [];
+            function controllaMax(nome, valore) { if (valore < 0 || valore > cicli) errori.push(nome + " deve essere tra 0 e " + cicli + "."); }
+
+            if (f.veloPrima) { config.cicli_glo = tabNumero('tab_cicli_glo'); controllaMax("Trial GLO", config.cicli_glo); }
+            if (f.velo) {
+                config.cicli_velo = tabNumero('tab_cicli_velo'); controllaMax("Trial VELO", config.cicli_velo);
+                if (config.cicli_velo > 0) {
+                    if (document.getElementById('tab_velo_tutti').checked) config.piano_velo = "tutti";
+                    else {
+                        var pv = tabPiano('tab_q_velo');
+                        if (pv.somma !== config.cicli_velo) errori.push("VELO: la somma delle quantità (" + pv.somma + ") deve essere uguale ai trial VELO (" + config.cicli_velo + ").");
+                        config.piano_velo = pv.piano;
+                    }
+                }
+            }
+            if (f.vuse) { config.cicli_vuse = tabNumero('tab_cicli_vuse'); controllaMax("Trial VUSE", config.cicli_vuse); }
+            if (f.gifting) {
+                config.cicli_gifting = tabNumero('tab_cicli_gifting'); controllaMax("Gifting", config.cicli_gifting);
+                if (config.cicli_gifting > 0) {
+                    var pg = tabPiano('tab_q_gifting');
+                    if (pg.somma !== config.cicli_gifting) errori.push("GIFTING: la somma delle quantità (" + pg.somma + ") deve essere uguale ai gifting totali (" + config.cicli_gifting + ").");
+                    config.piano_gifting = pg.piano;
+                }
+            }
+
+            var orario = document.getElementById('tab_ora_avvio').value;
+            var erroreOrario = tabControllaOrario(orario);
+            if (erroreOrario) errori.push(erroreOrario);
+            if (orario) config.ora_avvio = orario;
+
+            if (errori.length > 0) { vibraErrore(); alert("⚠️ Controlla i dati:\n\n" + errori.join("\n")); return; }
+
+            var dati = { operatore: operatore, locale: locale, config: JSON.stringify(config) };
 
             var objLocaleCustom = customLocali.find(l => l.nome.toLowerCase() === locale.toLowerCase());
             if(objLocaleCustom) { dati.custom_id = objLocaleCustom.id; dati.custom_pwd = objLocaleCustom.pwd; }
 
-            var orario = document.getElementById('tab_ora_avvio').value;
-            gestisciTimer([dati], orario, 'bot.yml', 'Tableau');
+            // Invio immediato: l'attesa dell'orario avviene sul server, così l'app si può chiudere
+            inviaRichiestaMultipla([dati], 'bot.yml', 'Tableau').then(function(ok) {
+                if (ok && orario) alert("✅ Bot inviato!\nIl server si prepara e parte alle " + orario + ".");
+            });
         }
 
         function generaModuliRav() {
@@ -1266,6 +1433,7 @@
         async function inviaRichiestaMultipla(payloads, workflowFile, nomeBot) {
             document.getElementById('loading-overlay').style.display = 'flex';
             var successCount = 0;
+            var ultimoErrore = "";
             try {
                 for(var i=0; i<payloads.length; i++) {
                     salvaInCronologiaLocale(nomeBot, payloads[i]);
@@ -1275,11 +1443,24 @@
                         body: JSON.stringify({ ref: 'main', inputs: payloads[i] })
                     });
                     if(res.ok) successCount++;
+                    else { try { ultimoErrore = res.status + " " + ((await res.json()).message || ""); } catch(e2) { ultimoErrore = String(res.status); } }
                     await new Promise(r => setTimeout(r, 400));
                 }
-            } catch(e) {} finally { document.getElementById('loading-overlay').style.display = 'none'; }
+            } catch(e) { ultimoErrore = "connessione"; } finally { document.getElementById('loading-overlay').style.display = 'none'; }
             if(successCount > 0) alert("✅ Inviati " + successCount + " moduli con successo!");
+            if(successCount < payloads.length) { vibraErrore(); alert("❌ Invio non riuscito per " + (payloads.length - successCount) + " moduli.\nErrore GitHub: " + ultimoErrore); }
+            return successCount > 0;
         }
+
+        // Modulo Tableau 5.1: mostra solo le sezioni del menu scelto e i "+" dei locali LAB
+        try {
+            aggiornaFormTableau();
+            var campoLocaleTab = document.getElementById('tab_locale');
+            ['input', 'change', 'blur'].forEach(function(ev) {
+                campoLocaleTab.addEventListener(ev, function() { setTimeout(aggiornaFormTableau, 250); });
+            });
+            document.getElementById('tab_cicli_gifting').addEventListener('input', aggiornaSommeTableau);
+        } catch(e) { console.warn("Init Tableau:", e); }
     </script>
 </body>
 </html>
