@@ -34,6 +34,10 @@
         .btn-rav { background: linear-gradient(135deg, #059669, #047857); box-shadow: 0 8px 20px rgba(5, 150, 105, 0.3); }
         .btn-monitor { background: linear-gradient(135deg, #6366f1, #4f46e5); box-shadow: 0 8px 20px rgba(99, 102, 241, 0.3); }
         .btn-db { background: linear-gradient(135deg, #d97706, #b45309); box-shadow: 0 8px 20px rgba(217, 119, 6, 0.3); }
+        .btn-acq { background: linear-gradient(135deg, #9333ea, #7e22ce); box-shadow: 0 8px 20px rgba(147, 51, 234, 0.3); }
+        .acq-vendita label { margin-top: 10px; }
+        .acq-vendita select, .acq-vendita input { padding: 11px; font-size: 15px; }
+        .acq-vendita.acq-errore { border-color: #ef4444; }
         
         .btn-genera { background: #0891b2; margin-bottom: 15px; }
         .btn-avvia-tab { background: linear-gradient(135deg, #0284c7, #0369a1); box-shadow: 0 8px 20px rgba(2, 132, 199, 0.3); }
@@ -113,6 +117,7 @@
         <div id="blocco-comandi" class="section" style="background: transparent; box-shadow: none; padding: 0; border: none; display: none;">
             <button class="btn-menu btn-monitor" onclick="mostraSchermata('screen-monitor'); caricaMonitor();">🖥️ Monitor Sistema</button>
             <button class="btn-menu" onclick="mostraSchermata('screen-tableau')">📊 Avvia TABLEAU</button>
+            <button class="btn-menu btn-acq" onclick="mostraSchermata('screen-acquisti')">🛒 Avvia ACQUISTI</button>
             <button class="btn-menu btn-rav" onclick="mostraSchermata('screen-rav')">📝 Avvia RAV</button>
             <button class="btn-menu btn-db" onclick="mostraSchermata('screen-db')">🗂️ Gestione Database</button>
         </div>
@@ -270,6 +275,78 @@
         </div>
         <button class="btn-avvia-tab" onclick="avviaTableau()">🚀 Avvia Tableau</button>
         <button class="btn-stop" onclick="fermaBot('bot.yml', 'Tableau')">🛑 STOP EMERGENZA</button>
+    </div>
+
+    <!-- ACQUISTI (Bot Tableau Acquisto 1.0) -->
+    <div id="screen-acquisti" class="screen">
+        <button class="btn-back" onclick="mostraSchermata('screen-home')">⬅ Torna alla Home</button>
+        <h2>Configura Acquisti</h2>
+        <div class="section">
+            <label>Operatore</label>
+            <input type="text" id="acq_operatore" placeholder="Tuo Nome" oninput="salvaOperatore(this.value)">
+
+            <label>Locale</label>
+            <div class="autocomplete-container">
+                <input type="text" id="acq_locale" class="autocomplete-input" autocomplete="off" placeholder="Inizia a digitare..." oninput="filtraSuggerimenti(this, 'locale')" onfocus="filtraSuggerimenti(this, 'locale')">
+                <div class="autocomplete-list"></div>
+            </div>
+
+            <label>Menu Proposte (1-8)</label>
+            <select id="acq_menu" onchange="aggiornaFormAcquisti()">
+                <option value="1">1. GLO (acquisto)</option>
+                <option value="2">2. GLO (acquisto)+GIFTING</option>
+                <option value="3">3. GLO (acquisto)+VELO</option>
+                <option value="4">4. GLO (acquisto)+VELO+GIFTING</option>
+                <option value="5">5. GLO (acquisto)+VELO+VUSE</option>
+                <option value="6">6. GLO (acquisto)+VELO+VUSE+GIFTING</option>
+                <option value="7">7. GLO (acquisto)+VUSE</option>
+                <option value="8">8. GLO (acquisto)+VUSE+GIFTING</option>
+            </select>
+        </div>
+
+        <div class="section" style="border-left: 4px solid #9333ea;">
+            <label style="margin-top: 0;">Vendite da registrare <span id="acq_conteggio" style="text-transform: none; font-weight: 400; color: #94a3b8;"></span></label>
+            <p style="font-size: 12px; color: #94a3b8; margin: 0 0 10px 0;">Nell'ordine in cui vanno registrate. Ogni nuova vendita parte con modello e coupon della precedente. L'elenco resta salvato sul telefono finché non lo invii o lo svuoti.</p>
+            <div id="acq_vendite"></div>
+            <div style="display: flex; gap: 10px; margin-top: 5px;">
+                <button class="btn-acq btn-half" onclick="acqAggiungiVendita()">➕ Aggiungi vendita</button>
+                <button class="btn-back btn-half" style="margin: 0;" onclick="acqSvuotaVendite()">🧹 Svuota elenco</button>
+            </div>
+        </div>
+
+        <div class="section" id="acq_box_velo" style="display: none;">
+            <label>Trial VELO <span style="text-transform: none; font-weight: 400; color: #94a3b8;">(0 = salta proposta)</span></label>
+            <input type="number" id="acq_cicli_velo" value="0" min="0" oninput="acqAggiornaSomme()">
+            <label>Prodotti VELO e quantità</label>
+            <div class="checkbox-group">
+                <label class="checkbox-label"><input type="checkbox" id="acq_velo_tutti" checked onchange="acqAggiornaSomme()"> Tutti (Casuale)</label>
+                <div id="acq_velo_righe"></div>
+                <p id="acq_velo_somma" style="font-size: 13px; margin: 8px 0 0 0;"></p>
+            </div>
+        </div>
+
+        <div class="section" id="acq_box_vuse" style="display: none;">
+            <label>Trial VUSE <span style="text-transform: none; font-weight: 400; color: #94a3b8;">(0 = salta proposta)</span></label>
+            <input type="number" id="acq_cicli_vuse" value="0" min="0">
+        </div>
+
+        <div class="section" id="acq_box_gifting" style="display: none;">
+            <div class="gifting-box" style="margin-top: 0;">
+                <label>Gifting totali <span style="text-transform: none; font-weight: 400;">(1 pezzo per gifting, 0 = "Nessuna")</span></label>
+                <input type="number" id="acq_cicli_gifting" value="0" min="0" oninput="acqAggiornaSomme()">
+                <label style="margin-top: 15px;">Referenze e quantità</label>
+                <div id="acq_gifting_righe"></div>
+                <p id="acq_gifting_somma" style="font-size: 13px; margin: 8px 0 0 0;"></p>
+            </div>
+        </div>
+
+        <div class="section">
+            <label>Orario Avvio <span style="text-transform: none; font-weight: 400; color: #94a3b8;">(facoltativo, max 5 ore da adesso)</span></label>
+            <input type="time" id="acq_ora_avvio">
+            <p style="font-size: 12px; color: #94a3b8; margin: 8px 0 0 0;">Il bot viene inviato subito al server, che si prepara e parte all'orario indicato: puoi chiudere l'app.</p>
+        </div>
+        <button class="btn-acq" onclick="avviaAcquisti()">🚀 Avvia Acquisti</button>
+        <button class="btn-stop" onclick="fermaBot('bot-acquisto.yml', 'Acquisti')">🛑 STOP EMERGENZA</button>
     </div>
 
     <!-- RAV -->
@@ -574,6 +651,7 @@
                 if(savedOp) {
                     document.getElementById('tab_operatore').value = savedOp;
                     document.getElementById('rav_operatore').value = savedOp;
+                    document.getElementById('acq_operatore').value = savedOp;
                 }
                 generaModuliRav();
             } catch(e) {}
@@ -917,8 +995,9 @@
         function salvaOperatore(val) { 
             try { 
                 localStorage.setItem('saved_operatore', val); 
-                document.getElementById('tab_operatore').value = val; 
-                document.getElementById('rav_operatore').value = val; 
+                document.getElementById('tab_operatore').value = val;
+                document.getElementById('rav_operatore').value = val;
+                document.getElementById('acq_operatore').value = val;
             } catch(e) {} 
         }
 
@@ -1269,9 +1348,21 @@
                 var msg = "📊 DETTAGLI REGISTRATI SUL TELEFONO:\n---------------------------------------\n";
                 for(var i=0; i<trovati.length; i++) {
                     var d = trovati[i].dati;
-                    if(d.locale && d.config) {
+                    if(d.locale && d.config && (JSON.parse(d.config) || {}).vendite) {
+                        var ca = JSON.parse(d.config);
+                        msg += "📍 Locale: " + d.locale + "\n🛒 Acquisti · Menu " + ca.menu + " | Vendite: " + ca.vendite.length +
+                            (ca.cicli_velo !== undefined ? " | VELO: " + ca.cicli_velo : "") +
+                            (ca.cicli_vuse !== undefined ? " | VUSE: " + ca.cicli_vuse : "") +
+                            (ca.cicli_gifting !== undefined ? " | GIFT: " + ca.cicli_gifting : "") +
+                            (ca.ora_avvio ? "\n🕒 Avvio: " + ca.ora_avvio : "") + "\n";
+                        for (var q = 0; q < ca.vendite.length; q++) {
+                            var vv = ca.vendite[q];
+                            msg += "  " + (q + 1) + ". " + (ACQ_MODELLI[vv[0]] || vv[0]) + " | " + vv[1] + " | " + (acqCouponDi(vv[0])[vv[2]] || vv[2]) + "\n";
+                        }
+                    }
+                    else if(d.locale && d.config) {
                         var c = {}; try { c = JSON.parse(d.config); } catch(e3) {}
-                        msg += "📍 Locale: " + d.locale + "\n📋 Menu " + c.menu + " | Cicli: " + c.cicli +
+                        msg +="📍 Locale: " + d.locale + "\n📋 Menu " + c.menu + " | Cicli: " + c.cicli +
                             (c.cicli_glo !== undefined ? " | GLO: " + c.cicli_glo : "") +
                             (c.cicli_velo !== undefined ? " | VELO: " + c.cicli_velo : "") +
                             (c.cicli_vuse !== undefined ? " | VUSE: " + c.cicli_vuse : "") +
@@ -1452,6 +1543,240 @@
             if(successCount < payloads.length) { vibraErrore(); alert("❌ Invio non riuscito per " + (payloads.length - successCount) + " moduli.\nErrore GitHub: " + ultimoErrore); }
             return successCount > 0;
         }
+
+        // ===== ACQUISTI: stessi numeri del bot "Bot Tableau Acquisto 1.0 - GitHub.py" =====
+        var ACQ_MODELLI = {
+            1: "GLO HILO PLUS - BLACK", 2: "GLO HILO PLUS - BLUE", 3: "GLO HILO PLUS - BURGUNDY", 4: "GLO HILO PLUS - GREEN",
+            5: "GLO HILO PLUS - PURPLE", 6: "GLO HILO PLUS - ROSE", 7: "GLO HILO PLUS - GOLD",
+            8: "GLO HILO - BLACK", 9: "GLO HILO - BLUE", 10: "GLO HILO - BURGUNDY", 11: "GLO HILO - GREEN",
+            12: "GLO HILO - PURPLE", 13: "GLO HILO - ROSE", 14: "GLO HILO - GOLD",
+            15: "GLO HILO PLUS - McLaren"
+        };
+        var ACQ_COUPON_PLUS = { 1: "HILO PLUS-No Promo", 2: "HILO PLUS-GRATIS", 3: "HILO PLUS ALL", 4: "MCLAREN LEP GRATIS", 5: "HILO PLUS - NUOVI" };
+        var ACQ_COUPON_HILO = { 1: "HILO-No Promo", 2: "HILO-GRATIS", 3: "HILO ALL", 4: "HILO FREE SLEEVE", 5: "HILO - NUOVI" };
+        var ACQ_REGEX_SERIE = /^[A-Za-z0-9]{8,11}$/;
+
+        function acqIsPlus(n) { return !!ACQ_MODELLI[n] && ACQ_MODELLI[n].toUpperCase().indexOf("HILO PLUS") >= 0; }
+        function acqCouponDi(n) { return acqIsPlus(n) ? ACQ_COUPON_PLUS : ACQ_COUPON_HILO; }
+        function acqMenu() { return parseInt(document.getElementById('acq_menu').value, 10); }
+        function acqFlags(menu) {
+            return { velo: [3, 4, 5, 6].indexOf(menu) >= 0, vuse: [5, 6, 7, 8].indexOf(menu) >= 0, gifting: [2, 4, 6, 8].indexOf(menu) >= 0 };
+        }
+
+        function acqOpzioniModelli() {
+            var plus = '', hilo = '';
+            for (var n in ACQ_MODELLI) {
+                var opt = '<option value="' + n + '">' + n + '. ' + ACQ_MODELLI[n] + '</option>';
+                if (acqIsPlus(n)) plus += opt; else hilo += opt;
+            }
+            return '<option value="">— Scegli modello —</option><optgroup label="GLO HILO PLUS">' + plus + '</optgroup><optgroup label="GLO HILO">' + hilo + '</optgroup>';
+        }
+
+        function acqRiempiCoupon(card, tieni) {
+            var m = card.querySelector('.acq-modello').value;
+            var sel = card.querySelector('.acq-coupon');
+            if (!m) { sel.innerHTML = '<option value="">— Prima scegli il modello —</option>'; sel.disabled = true; return; }
+            var lista = acqCouponDi(m);
+            var html = '<option value="">— Scegli coupon ' + (acqIsPlus(m) ? 'HILO PLUS' : 'HILO') + ' —</option>';
+            for (var n in lista) html += '<option value="' + n + '">' + n + '. ' + lista[n] + '</option>';
+            sel.innerHTML = html; sel.disabled = false;
+            if (tieni && lista[tieni]) sel.value = tieni;
+        }
+
+        function acqLeggiVendite() {
+            var cards = document.querySelectorAll('#acq_vendite .acq-vendita');
+            var out = [];
+            for (var i = 0; i < cards.length; i++) {
+                out.push({
+                    m: cards[i].querySelector('.acq-modello').value,
+                    s: cards[i].querySelector('.acq-serie').value.replace(/\s+/g, ''),
+                    c: cards[i].querySelector('.acq-coupon').value
+                });
+            }
+            return out;
+        }
+
+        function acqSalvaBozza() {
+            try { localStorage.setItem('acq_bozza', JSON.stringify(acqLeggiVendite())); } catch(e) {}
+            var cards = document.querySelectorAll('#acq_vendite .acq-vendita');
+            for (var i = 0; i < cards.length; i++) {
+                cards[i].querySelector('.acq-titolo').textContent = "🛒 Vendita " + (i + 1);
+                cards[i].classList.remove('acq-errore');
+            }
+            document.getElementById('acq_conteggio').textContent = "(" + cards.length + ")";
+        }
+
+        function acqAggiungiVendita(dati, nonSalvare) {
+            if (!dati) {
+                var prec = acqLeggiVendite();
+                var ultima = prec[prec.length - 1];
+                dati = ultima ? { m: ultima.m, s: "", c: ultima.c } : { m: "", s: "", c: "" };
+            }
+            var card = document.createElement('div');
+            card.className = 'run-card acq-vendita';
+            card.innerHTML =
+                '<div style="display: flex; justify-content: space-between; align-items: center;">' +
+                    '<strong class="acq-titolo" style="color: #c084fc; font-size: 15px;">🛒 Vendita</strong>' +
+                    '<button class="btn-sniper" onclick="acqRimuoviVendita(this)">✕ Elimina</button>' +
+                '</div>' +
+                '<label>Modello</label><select class="acq-modello" onchange="acqCambioModello(this)">' + acqOpzioniModelli() + '</select>' +
+                '<label>Numero di serie</label><input type="text" class="acq-serie" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="11" placeholder="8-11 caratteri (es. DD12345AB)" oninput="acqSalvaBozza()">' +
+                '<label>Coupon</label><select class="acq-coupon" onchange="acqSalvaBozza()"></select>';
+            document.getElementById('acq_vendite').appendChild(card);
+            var selM = card.querySelector('.acq-modello');
+            selM.value = ACQ_MODELLI[dati.m] ? String(dati.m) : "";
+            card.setAttribute('data-fam', selM.value ? (acqIsPlus(selM.value) ? 'plus' : 'hilo') : '');
+            card.querySelector('.acq-serie').value = dati.s || "";
+            acqRiempiCoupon(card, dati.c);
+            if (!nonSalvare) acqSalvaBozza();
+            return card;
+        }
+
+        function acqCambioModello(sel) {
+            var card = sel.closest('.acq-vendita');
+            var nuova = sel.value ? (acqIsPlus(sel.value) ? 'plus' : 'hilo') : '';
+            // Il coupon resta solo se il modello resta nella stessa famiglia (HILO PLUS / HILO)
+            var tieni = card.getAttribute('data-fam') === nuova ? card.querySelector('.acq-coupon').value : "";
+            card.setAttribute('data-fam', nuova);
+            acqRiempiCoupon(card, tieni);
+            acqSalvaBozza();
+        }
+
+        function acqRimuoviVendita(btn) {
+            btn.closest('.acq-vendita').remove();
+            if (document.querySelectorAll('#acq_vendite .acq-vendita').length === 0) acqAggiungiVendita({ m: "", s: "", c: "" }, true);
+            acqSalvaBozza();
+        }
+
+        function acqSvuotaVendite() {
+            if (!window.confirm("🧹 Vuoi svuotare l'elenco delle vendite?")) return;
+            document.getElementById('acq_vendite').innerHTML = '';
+            acqAggiungiVendita({ m: "", s: "", c: "" });
+        }
+
+        function acqCreaRighe(idContenitore, prodotti, classe) {
+            var c = document.getElementById(idContenitore);
+            if (c.childElementCount > 0) return;
+            for (var n in prodotti) {
+                var riga = document.createElement('div');
+                riga.style.cssText = "display: flex; align-items: center; gap: 10px; margin-bottom: 8px;";
+                riga.innerHTML = '<span style="flex: 1; font-size: 14px; color: #cbd5e1;">' + n + '. ' + prodotti[n] + '</span>' +
+                    '<input type="number" class="' + classe + '" data-n="' + n + '" min="0" placeholder="0" style="width: 80px; padding: 8px;" oninput="acqQuantitaModificata(\'' + classe + '\')">';
+                c.appendChild(riga);
+            }
+        }
+
+        function acqQuantitaModificata(classe) {
+            // Se si inseriscono quantità VELO, "Tutti (Casuale)" si disattiva da solo
+            if (classe === 'acq_q_velo') document.getElementById('acq_velo_tutti').checked = tabPiano('acq_q_velo').somma === 0;
+            acqAggiornaSomme();
+        }
+
+        function acqAggiornaSomme() {
+            var tutti = document.getElementById('acq_velo_tutti').checked;
+            if (tutti) {
+                var qs = document.querySelectorAll('.acq_q_velo');
+                for (var i = 0; i < qs.length; i++) qs[i].value = "";
+                var nota = document.getElementById('acq_velo_somma');
+                nota.style.color = "#94a3b8";
+                nota.textContent = tabNumero('acq_cicli_velo') > 0 ? "Prodotto scelto a caso a ogni vendita." : "";
+            } else tabScriviSomma('acq_velo_somma', tabPiano('acq_q_velo').somma, tabNumero('acq_cicli_velo'));
+            tabScriviSomma('acq_gifting_somma', tabPiano('acq_q_gifting').somma, tabNumero('acq_cicli_gifting'));
+        }
+
+        function aggiornaFormAcquisti() {
+            acqCreaRighe('acq_velo_righe', TAB_PRODOTTI_VELO, 'acq_q_velo');
+            acqCreaRighe('acq_gifting_righe', TAB_PRODOTTI_GIFTING, 'acq_q_gifting');
+            var f = acqFlags(acqMenu());
+            document.getElementById('acq_box_velo').style.display = f.velo ? "block" : "none";
+            document.getElementById('acq_box_vuse').style.display = f.vuse ? "block" : "none";
+            document.getElementById('acq_box_gifting').style.display = f.gifting ? "block" : "none";
+            acqAggiornaSomme();
+        }
+
+        function avviaAcquisti() {
+            var operatore = document.getElementById('acq_operatore').value.trim();
+            var locale = document.getElementById('acq_locale').value.trim();
+            if (!operatore || !locale) { vibraErrore(); alert("Compila Operatore e Locale!"); return; }
+
+            var menu = acqMenu();
+            var f = acqFlags(menu);
+            var vendite = acqLeggiVendite();
+            var cards = document.querySelectorAll('#acq_vendite .acq-vendita');
+            var errori = [];
+            var serieViste = {};
+
+            // Controlli uguali a quelli del bot: modello, numero di serie (8-11, unico) e coupon della lista giusta
+            for (var i = 0; i < vendite.length; i++) {
+                var v = vendite[i], n = i + 1, ok = true;
+                if (!v.m) { errori.push("Vendita " + n + ": scegli il modello."); ok = false; }
+                if (!ACQ_REGEX_SERIE.test(v.s)) { errori.push("Vendita " + n + ": numero di serie non valido (8-11 lettere/numeri)."); ok = false; }
+                else if (serieViste[v.s.toUpperCase()]) { errori.push("Vendita " + n + ": numero di serie già usato nella vendita " + serieViste[v.s.toUpperCase()] + "."); ok = false; }
+                else serieViste[v.s.toUpperCase()] = n;
+                if (v.m && !acqCouponDi(v.m)[v.c]) { errori.push("Vendita " + n + ": scegli il coupon."); ok = false; }
+                if (!ok) cards[i].classList.add('acq-errore');
+            }
+            if (vendite.length === 0) errori.push("Aggiungi almeno una vendita.");
+
+            var tot = vendite.length;
+            var config = { menu: menu, vendite: vendite.map(function(v) { return [parseInt(v.m, 10), v.s, parseInt(v.c, 10)]; }) };
+            function controllaMax(nome, valore) { if (valore < 0 || valore > tot) errori.push(nome + " deve essere tra 0 e " + tot + " (numero di vendite)."); }
+
+            if (f.velo) {
+                config.cicli_velo = tabNumero('acq_cicli_velo'); controllaMax("Trial VELO", config.cicli_velo);
+                if (config.cicli_velo > 0) {
+                    if (document.getElementById('acq_velo_tutti').checked) config.piano_velo = "tutti";
+                    else {
+                        var pv = tabPiano('acq_q_velo');
+                        if (pv.somma !== config.cicli_velo) errori.push("VELO: la somma delle quantità (" + pv.somma + ") deve essere uguale ai trial VELO (" + config.cicli_velo + ").");
+                        config.piano_velo = pv.piano;
+                    }
+                }
+            }
+            if (f.vuse) { config.cicli_vuse = tabNumero('acq_cicli_vuse'); controllaMax("Trial VUSE", config.cicli_vuse); }
+            if (f.gifting) {
+                config.cicli_gifting = tabNumero('acq_cicli_gifting'); controllaMax("Gifting", config.cicli_gifting);
+                if (config.cicli_gifting > 0) {
+                    var pg = tabPiano('acq_q_gifting');
+                    if (pg.somma !== config.cicli_gifting) errori.push("GIFTING: la somma delle quantità (" + pg.somma + ") deve essere uguale ai gifting totali (" + config.cicli_gifting + ").");
+                    config.piano_gifting = pg.piano;
+                }
+            }
+
+            var orario = document.getElementById('acq_ora_avvio').value;
+            var erroreOrario = tabControllaOrario(orario);
+            if (erroreOrario) errori.push(erroreOrario);
+            if (orario) config.ora_avvio = orario;
+
+            if (errori.length > 0) { vibraErrore(); alert("⚠️ Controlla i dati:\n\n" + errori.join("\n")); return; }
+
+            // Gli acquisti non si possono annullare dall'app: riepilogo e conferma prima dell'invio
+            var riepilogo = vendite.map(function(v, k) { return (k + 1) + ". " + ACQ_MODELLI[v.m] + " | " + v.s + " | " + acqCouponDi(v.m)[v.c]; }).join("\n");
+            if (!window.confirm("🛒 Registrare " + tot + " vendit" + (tot === 1 ? "a" : "e") + " per " + locale + "?\n\n" + riepilogo)) return;
+
+            var dati = { operatore: operatore, locale: locale, config: JSON.stringify(config) };
+            var objLocaleCustom = customLocali.find(l => l.nome.toLowerCase() === locale.toLowerCase());
+            if (objLocaleCustom) { dati.custom_id = objLocaleCustom.id; dati.custom_pwd = objLocaleCustom.pwd; }
+
+            inviaRichiestaMultipla([dati], 'bot-acquisto.yml', 'Acquisti').then(function(ok) {
+                if (!ok) return;
+                // Inviato: l'elenco si svuota (resta consultabile con "Info" nel Monitor)
+                document.getElementById('acq_vendite').innerHTML = '';
+                acqAggiungiVendita({ m: "", s: "", c: "" });
+                if (orario) alert("✅ Bot Acquisti inviato!\nIl server si prepara e parte alle " + orario + ".");
+            });
+        }
+
+        // Modulo Acquisti: ripristina l'elenco vendite salvato sul telefono
+        try {
+            var bozzaAcq = [];
+            try { bozzaAcq = JSON.parse(localStorage.getItem('acq_bozza') || '[]'); } catch(e) {}
+            if (bozzaAcq.length === 0) bozzaAcq = [{ m: "", s: "", c: "" }];
+            for (var b = 0; b < bozzaAcq.length; b++) acqAggiungiVendita(bozzaAcq[b], true);
+            acqSalvaBozza();
+            aggiornaFormAcquisti();
+            document.getElementById('acq_cicli_gifting').addEventListener('input', acqAggiornaSomme);
+        } catch(e) { console.warn("Init Acquisti:", e); }
 
         // Modulo Tableau 5.1: mostra solo le sezioni del menu scelto e i "+" dei locali LAB
         try {
