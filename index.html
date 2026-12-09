@@ -238,7 +238,7 @@
 
             <div id="tab_box_glo" style="display: none;">
                 <label>Trial GLO <span style="text-transform: none; font-weight: 400; color: #94a3b8;">(max inserimenti, 0 = Vendita non effettuata)</span></label>
-                <input type="number" id="tab_cicli_glo" value="0" min="0">
+                <input type="number" id="tab_cicli_glo" value="0" min="0" oninput="aggiornaSommeTableau()">
             </div>
         </div>
 
@@ -255,16 +255,17 @@
 
         <div class="section" id="tab_box_vuse" style="display: none;">
             <label>Trial VUSE <span style="text-transform: none; font-weight: 400; color: #94a3b8;">(0 = salta proposta)</span></label>
-            <input type="number" id="tab_cicli_vuse" value="0" min="0">
+            <input type="number" id="tab_cicli_vuse" value="0" min="0" oninput="aggiornaSommeTableau()">
         </div>
 
         <div class="section" id="tab_box_gifting" style="display: none;">
             <div class="gifting-box" style="margin-top: 0;">
-                <label>Gifting totali <span style="text-transform: none; font-weight: 400;">(1 pezzo per gifting, 0 = "Nessuna")</span></label>
+                <label>Pezzi di gifting totali <span id="tab_hint_gifting" style="text-transform: none; font-weight: 400;">(0 = "Nessuna")</span></label>
                 <input type="number" id="tab_cicli_gifting" value="0" min="0" oninput="aggiornaSommeTableau()">
-                <label style="margin-top: 15px;">Referenze e quantità</label>
+                <label style="margin-top: 15px;">Referenze e pezzi</label>
                 <div id="tab_gifting_righe"></div>
                 <p id="tab_gifting_somma" style="font-size: 13px; margin: 8px 0 0 0;"></p>
+                <p id="tab_gifting_anteprima" style="font-size: 13px; margin: 6px 0 0 0;"></p>
             </div>
         </div>
 
@@ -1176,7 +1177,88 @@
                 notaVelo.textContent = tabNumero('tab_cicli_velo') > 0 ? "Prodotto scelto a caso a ogni ciclo." : "";
             }
             else tabScriviSomma('tab_velo_somma', velo.somma, tabNumero('tab_cicli_velo'));
-            tabScriviSomma('tab_gifting_somma', tabPiano('tab_q_gifting').somma, tabNumero('tab_cicli_gifting'));
+            var gift = tabPiano('tab_q_gifting');
+            var pezziGift = tabNumero('tab_cicli_gifting');
+            tabScriviSomma('tab_gifting_somma', gift.somma, pezziGift);
+
+            // Gifting a pezzi: il bot fa 1 pezzo per trial e usa gifting da 2 solo per i pezzi in più
+            var trialGift = tabTrialGifting();
+            document.getElementById('tab_hint_gifting').textContent =
+                "(trial con gifting: " + trialGift + ", max " + (2 * trialGift) + " = 2 per trial, 0 = \"Nessuna\")";
+            var ante = document.getElementById('tab_gifting_anteprima');
+            ante.textContent = "";
+            if (pezziGift > 0) {
+                if (pezziGift > 2 * trialGift) {
+                    ante.style.color = "#f87171";
+                    ante.textContent = "⚠️ Troppi pezzi: al massimo " + (2 * trialGift) + " (2 per ognuno dei " + trialGift + " trial con gifting).";
+                } else if (gift.somma === pezziGift) {
+                    var coda = tabCodaGifting(gift.piano, trialGift);
+                    if (coda === null) {
+                        ante.style.color = "#f87171";
+                        ante.textContent = "⚠️ Ripartizione impossibile: un gifting da 2 usa sempre la stessa referenza. Usa quantità pari o meno pezzi.";
+                    } else {
+                        ante.style.color = "#fcd34d";
+                        ante.textContent = "🎁 " + tabDescriviCoda(coda);
+                    }
+                }
+            }
+        }
+
+        // Trial in cui compare la finestra del gifting (stessa regola del bot)
+        function tabTrialGifting() {
+            var f = tabFlags(tabMenu());
+            var cicli = tabNumero('tab_cicli');
+            var velo = f.velo ? tabNumero('tab_cicli_velo') : 0;
+            var vuse = f.vuse ? tabNumero('tab_cicli_vuse') : 0;
+            if (f.veloPrima) return Math.min(cicli, Math.max(velo, tabNumero('tab_cicli_glo')));
+            if (f.velo || f.vuse) return Math.max(velo, vuse);
+            return cicli;
+        }
+
+        // Stessa ripartizione del bot: lista di gifting [[referenza, 1 o 2], ...] oppure null se impossibile
+        function tabCodaGifting(piano, trial) {
+            var refs = Object.keys(piano);
+            var pezzi = 0, capTot = 0, cap = {}, doppi = {}, singoli = {};
+            refs.forEach(function (r) { pezzi += piano[r]; cap[r] = Math.floor(piano[r] / 2); capTot += cap[r]; doppi[r] = 0; });
+            var nGift = Math.min(pezzi, trial), nDoppi = pezzi - nGift;
+            if (nDoppi > capTot) return null;
+            for (var k = 0; k < nDoppi; k++) {
+                var best = null;
+                refs.forEach(function (r) {
+                    if (best === null || cap[r] - doppi[r] > cap[best] - doppi[best] ||
+                        (cap[r] - doppi[r] === cap[best] - doppi[best] && piano[r] > piano[best])) best = r;
+                });
+                doppi[best]++;
+            }
+            refs.forEach(function (r) { singoli[r] = piano[r] - 2 * doppi[r]; });
+            function alterna(conteggi) {
+                var ordine = [], fatti = {}, tot = 0;
+                refs.forEach(function (r) { fatti[r] = 0; tot += conteggi[r]; });
+                for (var i = 0; i < tot; i++) {
+                    var scelta = null, val = 0;
+                    refs.forEach(function (r) {
+                        if (fatti[r] >= conteggi[r]) return;
+                        var v = (fatti[r] + 1) / conteggi[r];
+                        if (scelta === null || v < val) { scelta = r; val = v; }
+                    });
+                    fatti[scelta]++; ordine.push(scelta);
+                }
+                return ordine;
+            }
+            var listaDoppi = alterna(doppi), listaSingoli = alterna(singoli), coda = [];
+            for (var i = 0; i < nGift; i++) {
+                var eDoppio = Math.floor((i + 1) * nDoppi / nGift) > Math.floor(i * nDoppi / nGift);
+                coda.push(eDoppio ? [listaDoppi.shift(), 2] : [listaSingoli.shift(), 1]);
+            }
+            return coda;
+        }
+
+        function tabDescriviCoda(coda) {
+            var da2 = coda.filter(function (g) { return g[1] === 2; }).length, da1 = coda.length - da2;
+            var parti = [];
+            if (da2) parti.push(da2 + " da 2 pezzi");
+            if (da1) parti.push(da1 + " da 1 pezzo");
+            return coda.length + " gifting: " + parti.join(" + ");
         }
 
         function aggiornaFormTableau() {
@@ -1446,10 +1528,15 @@
             }
             if (f.vuse) { config.cicli_vuse = tabNumero('tab_cicli_vuse'); controllaMax("Trial VUSE", config.cicli_vuse); }
             if (f.gifting) {
-                config.cicli_gifting = tabNumero('tab_cicli_gifting'); controllaMax("Gifting", config.cicli_gifting);
-                if (config.cicli_gifting > 0) {
+                // cicli_gifting = PEZZI totali: il bot li ripartisce in gifting da 1 o 2 pezzi
+                config.cicli_gifting = tabNumero('tab_cicli_gifting');
+                var trialGift = tabTrialGifting();
+                if (config.cicli_gifting < 0 || config.cicli_gifting > 2 * trialGift)
+                    errori.push("GIFTING: i pezzi devono essere tra 0 e " + (2 * trialGift) + " (2 per ognuno dei " + trialGift + " trial con gifting).");
+                else if (config.cicli_gifting > 0) {
                     var pg = tabPiano('tab_q_gifting');
-                    if (pg.somma !== config.cicli_gifting) errori.push("GIFTING: la somma delle quantità (" + pg.somma + ") deve essere uguale ai gifting totali (" + config.cicli_gifting + ").");
+                    if (pg.somma !== config.cicli_gifting) errori.push("GIFTING: la somma dei pezzi per referenza (" + pg.somma + ") deve essere uguale ai pezzi totali (" + config.cicli_gifting + ").");
+                    else if (tabCodaGifting(pg.piano, trialGift) === null) errori.push("GIFTING: ripartizione impossibile, un gifting da 2 usa sempre la stessa referenza. Usa quantità pari o meno pezzi.");
                     config.piano_gifting = pg.piano;
                 }
             }
