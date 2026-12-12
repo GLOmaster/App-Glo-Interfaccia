@@ -1091,7 +1091,9 @@
         }
 
         // ===== TABLEAU 5.1: prodotti (stessi numeri del bot "Bot Tableau 5.1 - GitHub.py") =====
-        var TAB_PRODOTTI_VELO = { 1: "Bright Spearmint 4mg", 2: "Bright Spearmint 10mg", 3: "Smooth Peppermint 6mg", 4: "Tropical Ice 4mg", 5: "Peppermint Storm 16.6mg", 6: "Peach Ice 6mg" };
+        var TAB_PRODOTTI_VELO = { 1: "Bright Spearmint 4mg", 2: "Bright Spearmint 10mg", 3: "Smooth Peppermint 6mg", 4: "Tropical Ice 4mg", 5: "Peppermint Storm 16.6mg", 6: "Peach Ice 6mg", 7: "Icy Berries 4mg", 8: "Tropical Mango 10mg", 9: "Crispy Peppermint 14mg", 10: "Purple Grape 4mg", 11: "Purple Grape 6mg", 12: "Purple Grape 8mg" };
+        // Il bot Acquisti ("Bot Tableau Acquisto 1.0 - GitHub.py") conosce solo queste 6 referenze VELO
+        var ACQ_PRODOTTI_VELO = { 1: "Bright Spearmint 4mg", 2: "Bright Spearmint 10mg", 3: "Smooth Peppermint 6mg", 4: "Tropical Ice 4mg", 5: "Peppermint Storm 16.6mg", 6: "Peach Ice 6mg" };
         var TAB_PRODOTTI_GIFTING = { 1: "Nano Bright Spearmint 4mg", 2: "Nano Bright Spearmint 6mg", 3: "Purple Grape 4mg", 4: "Purple Grape 6mg", 5: "Peach Ice 6mg" };
         // Referenze da usare nei locali LAB con le opzioni 11 e 12 (segnate con "+")
         var TAB_LAB_VELO = [1, 2, 3, 4, 5];
@@ -1772,7 +1774,7 @@
         }
 
         function aggiornaFormAcquisti() {
-            acqCreaRighe('acq_velo_righe', TAB_PRODOTTI_VELO, 'acq_q_velo');
+            acqCreaRighe('acq_velo_righe', ACQ_PRODOTTI_VELO, 'acq_q_velo');
             acqCreaRighe('acq_gifting_righe', TAB_PRODOTTI_GIFTING, 'acq_q_gifting');
             var f = acqFlags(acqMenu());
             document.getElementById('acq_box_velo').style.display = f.velo ? "block" : "none";
